@@ -683,7 +683,8 @@ class D3Mail
                 $modelClass,
                 $modelId,
                 $attachment['content'],
-                $fileTypes
+                $fileTypes,
+                $this->from_user_id
             );
         }
     }
