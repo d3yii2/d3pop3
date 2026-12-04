@@ -31,6 +31,7 @@ class ReadEmails
         $tempDirectory = D3FileHelper::getRuntimeDirectoryPath('imaptemp');
 
         while ($cc->featchData()) {
+            self::ensureDbConnection();
             if (Yii::$app->has('SysCmp') && $sysCompanyId = $cc->getSysCompanyId()) {
                 Yii::$app->SysCmp->setActiveId($sysCompanyId);
             }
@@ -115,6 +116,7 @@ class ReadEmails
                     echo $i . ' MessageId:' . $msg->messageId . PHP_EOL;
                 }
 
+                self::ensureDbConnection();
                 if (D3pop3Email::findOne(['email_id' => $msg->messageId])) {
                     if ($debug) {
                         echo $i . ' Message already loaded' . PHP_EOL;
@@ -227,6 +229,27 @@ class ReadEmails
             unlink($f);
         }
         return !$error;
+    }
+
+    /**
+     * Reading a mailbox can take longer than the MySQL wait_timeout, and the server
+     * closes the idle connection ("2006 MySQL server has gone away").
+     * Reconnect before the next database work. Never inside an open transaction.
+     */
+    private static function ensureDbConnection(): void
+    {
+        $db = Yii::$app->db;
+        if (!$db->getIsActive() || $db->getTransaction() !== null) {
+            return;
+        }
+        try {
+            $db->createCommand('SELECT 1')->queryScalar();
+        } catch (Throwable $e) {
+            // PDO may raise a PHP warning first, which Yii turns into ErrorException
+            Yii::warning('DB connection lost, reconnecting: ' . $e->getMessage());
+            $db->close();
+            $db->open();
+        }
     }
 
     private static function error(EmailContainerInerface $cc, string $message, bool $debug, ?Throwable $e = null): void
