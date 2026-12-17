@@ -53,6 +53,9 @@ yii migrate
         'd3pop3' => 'd3yii2\d3pop3\command\D3Pop3Controller',
     ]
 
+* `yii d3pop3/read` runs one at a time: it holds a lock on `@runtime/d3pop3-read.lock`, and a run that starts
+  while another is still reading (any container) exits at once (exit code 0).
+
 * create to d3yii2/d3files defined upload directory subdirectory D3pop3Email
 
 ## Usage
