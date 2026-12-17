@@ -57,7 +57,7 @@ class D3Pop3Controller extends D3CommandController {
             }
                 
             $cc = new $containerClass;
-            $error = $error || !ReadEmails::readImap($cc, $containerClass);
+            $error = !ReadEmails::readImap($cc, $containerClass) || $error;
             
         }
 
