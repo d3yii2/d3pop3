@@ -77,6 +77,9 @@ class D3Mail
      */
     private $email_container_id;
 
+    /** the mail server rejected a recipient address at the last send() (IREKINI-4E) */
+    private bool $recipientRejected = false;
+
     /**
      * @param string $emailDatetime
      * @return D3Mail
@@ -276,6 +279,7 @@ class D3Mail
      */
     public function send(): bool
     {
+        $this->recipientRejected = false;
         $mailer = clone Yii::$app->mailer;
         /** @var d3pop3 $module */
         $module = Yii::$app->getModule('D3Pop3');
@@ -315,6 +319,11 @@ class D3Mail
                         $mailer->setTransport($transportSymfonymailer);
                     }
                 }
+            }
+            $transport = null;
+            if (!$mailer->useFileTransport) {
+                $transport = new RecordingTransport($mailer->getTransport());
+                $mailer->setTransport($transport);
             }
             if ($this->email->from_name) {
                 $from = [$this->email->from => $this->email->from_name];
@@ -375,6 +384,13 @@ class D3Mail
                     if ($sent) {
                         $this->setSendReceiveStatus(D3pop3SendReceiv::STATUS_SENT);
                         $this->saveSendReceive();
+                    } elseif ($transport?->isRecipientRejected()) {
+                        $this->recipientRejected = true;
+                        Yii::info([
+                            'msg' => 'Recipient rejected by the mail server',
+                            'emailId' => $this->email->id,
+                            'smtpCode' => $transport->getLastException()->getCode(),
+                        ], __METHOD__);
                     }
                     return $sent;
                 } catch (\Exception $e) {
@@ -403,6 +419,14 @@ class D3Mail
             );
         }
         return false;
+    }
+
+    /**
+     * The mail server rejected a recipient address at the last send(): a user data problem, not a server error
+     */
+    public function isRecipientRejected(): bool
+    {
+        return $this->recipientRejected;
     }
 
     /**
