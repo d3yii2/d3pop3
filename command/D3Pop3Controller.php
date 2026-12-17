@@ -6,7 +6,6 @@ use d3system\commands\D3CommandController;
 use d3yii2\d3pop3\components\Action;
 use d3yii2\d3imap\Exception;
 use Yii;
-use yii\console\Controller;
 use d3yii2\d3pop3\components\ReadEmails;
 use yii\console\ExitCode;
 
@@ -51,8 +50,8 @@ class D3Pop3Controller extends D3CommandController {
         foreach ($eContainers as $containerClass) {
             $this->out('Container class:' . $containerClass);
             if (!class_exists($containerClass)) {
-                $this->out('Can not found email container class:' . $containerClass);
-                Yii::error('Can not found email container class:' . $containerClass);
+                $this->out('Can not find email container class: ' . $containerClass);
+                Yii::error('Can not find email container class: ' . $containerClass, __METHOD__);
                 $error = true;
                 continue;
             }
